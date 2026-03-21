@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spain Trip 2026 — Flight Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #0B0E1A;
+    --bg-card: #1A1D2E;
+    --bg-card-end: #141726;
+    --text-primary: #F9FAFB;
+    --text-secondary: #9CA3AF;
+    --text-muted: #6B7280;
+    --text-dim: #4B5563;
+    --text-faint: #374151;
+    --border-subtle: rgba(255,255,255,0.06);
+    --border-dim: rgba(255,255,255,0.04);
+    --blue: #6B8AFF;
+    --green: #00E09E;
+    --amber: #FFB84D;
+    --red: #FF4D6A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(180deg, var(--bg-deep) 0%, #111428 50%, var(--bg-deep) 100%);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text-primary);
+    padding: 24px 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { max-width: 520px; margin: 0 auto; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 32px; }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(107,138,255,0.08); border-radius: 12px;
+    padding: 6px 16px; margin-bottom: 16px;
+  }
+  .header-badge span { color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+  .header h1 {
+    font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px;
+    background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .header p { color: var(--text-dim); font-size: 13px; }
+
+  /* Controls */
+  .controls {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; padding: 0 4px;
+  }
+  .controls-left { display: flex; align-items: center; gap: 12px; }
+  .btn-refresh {
+    background: rgba(107,138,255,0.12); border: 1px solid rgba(107,138,255,0.2);
+    color: var(--blue); border-radius: 10px; padding: 8px 16px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    letter-spacing: 0.3px; transition: all 0.2s; font-family: inherit;
+  }
+  .btn-refresh:hover { background: rgba(107,138,255,0.2); }
+  .btn-refresh:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .toggle-wrap { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .toggle-track {
+    width: 36px; height: 20px; border-radius: 10px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+    position: relative; transition: all 0.2s; cursor: pointer;
+  }
+  .toggle-track.on { background: rgba(0,224,158,0.3); border-color: rgba(0,224,158,0.4); }
+  .toggle-thumb {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--text-dim); position: absolute; top: 2px; left: 2px;
+    transition: all 0.2s;
+  }
+  .toggle-track.on .toggle-thumb { left: 19px; background: var(--green); box-shadow: 0 0 6px rgba(0,224,158,0.4); }
+  .toggle-label { color: var(--text-muted); font-size: 11px; font-weight: 600; }
+
+  .meta-right { text-align: right; }
+  .meta-right div { color: var(--text-faint); font-size: 10px; font-weight: 600; letter-spacing: 0.5px; }
+
+  /* Flight Card */
+  .flight-card {
+    background: linear-gradient(145deg, var(--bg-card) 0%, var(--bg-card-end) 100%);
+    border-radius: 20px; border: 1px solid var(--border-subtle);
+    padding: 28px; position: relative; overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3); margin-bottom: 20px;
+  }
+  .card-glow {
+    position: absolute; top: -40px; right: -40px;
+    width: 120px; height: 120px; border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .card-label { color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px; }
+  .card-flight-row { display: flex; align-items: center; gap: 10px; }
+  .card-flight-num {
+    color: var(--text-primary); font-size: 22px; font-weight: 800;
+    font-family: 'JetBrains Mono', 'SF Mono', monospace; letter-spacing: -0.5px;
+  }
+  .card-airline { color: var(--text-muted); font-size: 13px; font-weight: 500; }
+
+  .status-badge {
+    padding: 6px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; gap: 6px; letter-spacing: 0.3px;
+  }
+  .status-badge .icon { font-size: 14px; }
+
+  /* Route */
+  .route-section {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 0; margin-bottom: 16px;
+    border-top: 1px solid var(--border-dim); border-bottom: 1px solid var(--border-dim);
+  }
+  .route-code {
+    color: var(--text-primary); font-size: 32px; font-weight: 800;
+    font-family: 'JetBrains Mono', 'SF Mono', monospace; letter-spacing: -1px;
+  }
+  .route-name { color: var(--text-muted); font-size: 11px; margin-top: 2px; max-width: 120px; line-height: 1.3; }
+  .route-right { text-align: right; }
+  .route-right .route-name { margin-left: auto; }
+
+  .route-line-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 16px; }
+  .route-line { width: 100%; position: relative; height: 2px; margin: 8px 0; }
+  .route-line-bg { position: absolute; inset: 0; background: rgba(255,255,255,0.08); border-radius: 2px; }
+  .route-line-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .route-plane { position: absolute; top: -7px; font-size: 14px; transform: rotate(0deg); transition: left 1s ease; }
+  .route-date { color: var(--text-dim); font-size: 10px; font-weight: 600; letter-spacing: 1px; margin-top: 4px; }
+
+  /* Error */
+  .error-box {
+    background: rgba(255,77,106,0.08); border: 1px solid rgba(255,77,106,0.2);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;
+    color: #FF8A9E; font-size: 12px; line-height: 1.5;
+  }
+
+  /* Details grid */
+  .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  .details-section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+    margin-bottom: 8px; text-transform: uppercase;
+  }
+  .info-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; }
+  .info-label {
+    color: var(--text-muted); font-size: 12px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .info-value { text-align: right; }
+  .info-value .main { color: #E5E7EB; font-size: 14px; font-weight: 600; }
+  .info-value .sub { color: var(--text-muted); font-size: 11px; margin-top: 1px; }
+
+  .delay-badge {
+    background: rgba(255,184,77,0.15); color: var(--amber);
+    padding: 2px 8px; border-radius: 6px; font-size: 11px;
+    font-weight: 700; letter-spacing: 0.5px; margin-left: 6px;
+  }
+
+  /* Aircraft */
+  .aircraft-row {
+    margin-top: 16px; padding-top: 12px;
+    border-top: 1px solid var(--border-dim);
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .aircraft-row span { color: var(--text-dim); font-size: 11px; }
+  .aircraft-row .lbl { color: var(--text-muted); }
+
+  /* Live tracking */
+  .live-section {
+    margin-top: 16px; padding-top: 16px;
+    border-top: 1px solid var(--border-dim);
+  }
+  .live-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-bottom: 10px;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .live-label span { color: var(--green); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .live-stat {
+    background: rgba(0,224,158,0.05); border-radius: 10px; padding: 10px 12px;
+    border: 1px solid rgba(0,224,158,0.08);
+  }
+  .live-stat .lbl { color: var(--text-muted); font-size: 10px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; display: block; margin-bottom: 4px; }
+  .live-stat .val { color: var(--green); font-size: 15px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+  /* Footer */
+  .footer {
+    margin-top: 24px; padding: 16px 20px;
+    background: rgba(255,255,255,0.02); border-radius: 14px;
+    border: 1px solid var(--border-dim);
+  }
+  .footer p { color: var(--text-faint); font-size: 11px; line-height: 1.6; }
+  .footer strong { color: var(--text-dim); }
+
+  @media (max-width: 480px) {
+    .route-code { font-size: 24px; }
+    .live-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-badge">
+        <span style="font-size:16px">✈️</span>
+        <span>Flight Tracker</span>
+      </div>
+      <h1>Spain Trip 2026</h1>
+      <p>Miami → Madrid → Moraira → Madrid → Miami</p>
+    </div>
+
+    <div class="controls">
+      <div class="controls-left">
+        <button class="btn-refresh" id="refreshBtn" onclick="fetchAll()">↻ Refresh</button>
+        <div class="toggle-wrap" onclick="toggleAuto()">
+          <div class="toggle-track" id="autoToggle"><div class="toggle-thumb"></div></div>
+          <span class="toggle-label">Auto 5m</span>
+        </div>
+      </div>
+      <div class="meta-right">
+        <div id="lastUpdate"></div>
+        <div id="apiCount"></div>
+      </div>
+    </div>
+
+    <div id="cards"></div>
+
+    <div class="footer">
+      <p><strong>How it works:</strong> Powered by AviationStack API (free tier, 100 req/mo). Flight details including gates, terminals, and delays populate in real-time. Toggle auto-refresh on travel day to poll every 5 minutes.</p>
+    </div>
+  </div>
+
+<script>
+const API_KEY = "b852091cfec61f600c4510fbe0f4b579";
+const API_BASE = "https://api.aviationstack.com/v1";
+
+const FLIGHTS = [
+  { iata: "IB334", label: "Outbound", route: "MIA → MAD", date: "2026-03-21", airline: "Iberia" },
+  { iata: "IB337", label: "Return", route: "MAD → MIA", date: "2026-03-31", airline: "Iberia" },
+];
+
+const STATUS_MAP = {
+  scheduled: { color: "#6B8AFF", bg: "rgba(107,138,255,0.12)", icon: "◷", label: "Scheduled" },
+  active:    { color: "#00E09E", bg: "rgba(0,224,158,0.12)", icon: "✈", label: "In Flight" },
+  landed:    { color: "#00E09E", bg: "rgba(0,224,158,0.12)", icon: "✓", label: "Landed" },
+  cancelled: { color: "#FF4D6A", bg: "rgba(255,77,106,0.12)", icon: "✕", label: "Cancelled" },
+  diverted:  { color: "#FFB84D", bg: "rgba(255,184,77,0.12)", icon: "↺", label: "Diverted" },
+  unknown:   { color: "#8892A6", bg: "rgba(136,146,166,0.12)", icon: "?", label: "Unknown" },
+};
+
+let state = { data: {}, errors: {}, loading: {}, apiCalls: 0, lastRefresh: null, autoRefresh: false, autoInterval: null };
+
+function getStatus(flight) {
+  if (!flight) return STATUS_MAP.unknown;
+  let s = flight.flight_status?.toLowerCase() || "unknown";
+  if (flight.departure?.delay > 0 && s === "scheduled") s = "delayed";
+  if (s === "delayed") return { color: "#FFB84D", bg: "rgba(255,184,77,0.12)", icon: "◷", label: "Delayed" };
+  return STATUS_MAP[s] || STATUS_MAP.unknown;
+}
+
+function fmtTime(iso) {
+  if (!iso) return "—";
+  try { return new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }); }
+  catch { return "—"; }
+}
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  try { return new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); }
+  catch { return ""; }
+}
+
+function delayBadge(min) {
+  if (!min || min <= 0) return "";
+  const h = Math.floor(min / 60), m = min % 60;
+  const txt = h > 0 ? `+${h}h ${m}m` : `+${m}m`;
+  return `<span class="delay-badge">${txt}</span>`;
+}
+
+function infoRow(label, value, sub, highlight) {
+  return `<div class="info-row">
+    <span class="info-label">${label}</span>
+    <div class="info-value">
+      <span class="main" style="color:${highlight || '#E5E7EB'}">${value || "—"}</span>
+      ${sub ? `<div class="sub">${sub}</div>` : ""}
+    </div>
+  </div>`;
+}
+
+function renderCard(config, data, error, loading) {
+  const st = getStatus(data);
+  const dep = data?.departure || {};
+  const arr = data?.arrival || {};
+
+  let fillWidth = "0%";
+  if (data?.flight_status === "active") fillWidth = "60%";
+  else if (data?.flight_status === "landed") fillWidth = "100%";
+
+  let liveHtml = "";
+  if (data?.live && !data.live.is_ground) {
+    const alt = data.live.altitude ? `${(data.live.altitude * 3.281).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} ft` : "—";
+    const spd = data.live.speed_horizontal ? `${(data.live.speed_horizontal * 0.54).toFixed(0)} kts` : "—";
+    const lat = data.live.latitude?.toFixed(2) || "—";
+    const lon = data.live.longitude?.toFixed(2) || "—";
+    liveHtml = `
+      <div class="live-section">
+        <div class="live-label"><div class="live-dot"></div><span>Live Tracking</span></div>
+        <div class="live-grid">
+          <div class="live-stat"><span class="lbl">Altitude</span><span class="val">${alt}</span></div>
+          <div class="live-stat"><span class="lbl">Speed</span><span class="val">${spd}</span></div>
+          <div class="live-stat"><span class="lbl">Position</span><span class="val" style="font-size:12px">${lat}, ${lon}</span></div>
+        </div>
+      </div>`;
+  }
+
+  let aircraftHtml = "";
+  if (data?.aircraft?.registration || data?.aircraft?.iata) {
+    aircraftHtml = `<div class="aircraft-row">
+      ${data.aircraft.registration ? `<span><span class="lbl">REG </span>${data.aircraft.registration}</span>` : ""}
+      ${data.aircraft.iata ? `<span><span class="lbl">TYPE </span>${data.aircraft.iata}</span>` : ""}
+    </div>`;
+  }
+
+  const depCode = dep.iata || config.route.split(" → ")[0];
+  const arrCode = arr.iata || config.route.split(" → ")[1];
+
+  let detailsHtml = "";
+  if (data && !error) {
+    detailsHtml = `<div class="details-grid">
+      <div>
+        <div class="details-section-label" style="color:${st.color}">Departure</div>
+        ${infoRow("Scheduled", fmtTime(dep.scheduled), fmtDate(dep.scheduled))}
+        ${infoRow("Estimated", fmtTime(dep.estimated), "", dep.delay > 0 ? "#FFB84D" : undefined)}
+        ${infoRow("Actual", fmtTime(dep.actual), "", dep.actual ? "#00E09E" : undefined)}
+        ${infoRow("Terminal", dep.terminal || "—")}
+        ${infoRow("Gate", dep.gate || "—", "", dep.gate ? "#F9FAFB" : undefined)}
+        ${dep.delay > 0 ? infoRow("Delay", `${dep.delay} min ${delayBadge(dep.delay)}`, "", "#FFB84D") : ""}
+      </div>
+      <div>
+        <div class="details-section-label" style="color:${st.color}">Arrival</div>
+        ${infoRow("Scheduled", fmtTime(arr.scheduled), fmtDate(arr.scheduled))}
+        ${infoRow("Estimated", fmtTime(arr.estimated), "", arr.delay > 0 ? "#FFB84D" : undefined)}
+        ${infoRow("Actual", fmtTime(arr.actual), "", arr.actual ? "#00E09E" : undefined)}
+        ${infoRow("Terminal", arr.terminal || "—")}
+        ${infoRow("Gate", arr.gate || "—", "", arr.gate ? "#F9FAFB" : undefined)}
+        ${arr.delay > 0 ? infoRow("Delay", `${arr.delay} min ${delayBadge(arr.delay)}`, "", "#FFB84D") : ""}
+        ${arr.baggage ? infoRow("Baggage", arr.baggage) : ""}
+      </div>
+    </div>`;
+  }
+
+  let errorHtml = error ? `<div class="error-box">${error}</div>` : "";
+
+  return `
+    <div class="flight-card">
+      <div class="card-glow" style="background:radial-gradient(circle, ${st.color}15 0%, transparent 70%)"></div>
+      <div class="card-header">
+        <div>
+          <div class="card-label">${config.label}</div>
+          <div class="card-flight-row">
+            <span class="card-flight-num">${config.iata}</span>
+            <span class="card-airline">${config.airline}</span>
+          </div>
+        </div>
+        <div class="status-badge" style="background:${st.bg};color:${st.color}">
+          <span class="icon">${st.icon}</span>
+          ${loading ? "Loading..." : st.label}
+        </div>
+      </div>
+      <div class="route-section">
+        <div>
+          <div class="route-code">${depCode}</div>
+          <div class="route-name">${dep.airport || ""}</div>
+        </div>
+        <div class="route-line-wrap">
+          <div class="route-line">
+            <div class="route-line-bg"></div>
+            <div class="route-line-fill" style="width:${fillWidth};background:linear-gradient(90deg,${st.color},${st.color}88)"></div>
+            ${data?.flight_status === "active" ? `<div class="route-plane" style="left:58%;filter:drop-shadow(0 0 4px ${st.color})">✈</div>` : ""}
+          </div>
+          <div class="route-date">${config.date}</div>
+        </div>
+        <div class="route-right">
+          <div class="route-code">${arrCode}</div>
+          <div class="route-name">${arr.airport || ""}</div>
+        </div>
+      </div>
+      ${errorHtml}
+      ${detailsHtml}
+      ${liveHtml}
+      ${aircraftHtml}
+    </div>`;
+}
+
+function render() {
+  const container = document.getElementById("cards");
+  container.innerHTML = FLIGHTS.map(f =>
+    renderCard(f, state.data[f.iata], state.errors[f.iata], state.loading[f.iata])
+  ).join("");
+
+  document.getElementById("lastUpdate").textContent =
+    state.lastRefresh ? `Updated ${state.lastRefresh.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}` : "";
+  document.getElementById("apiCount").textContent =
+    `${state.apiCalls} API call${state.apiCalls !== 1 ? "s" : ""} this session`;
+}
+
+async function fetchFlight(config) {
+  state.loading[config.iata] = true;
+  state.errors[config.iata] = null;
+  render();
+
+  try {
+    const url = `${API_BASE}/flights?access_key=${API_KEY}&flight_iata=${config.iata}`;
+    const res = await fetch(url);
+    const json = await res.json();
+
+    if (json.error) throw new Error(json.error.message || json.error.info || "API error");
+
+    if (json.data && json.data.length > 0) {
+      // Find the flight closest to our target date
+      const target = new Date(config.date);
+      let best = json.data[0];
+      for (const f of json.data) {
+        if (Math.abs(new Date(f.flight_date) - target) < Math.abs(new Date(best.flight_date) - target)) {
+          best = f;
+        }
+      }
+      state.data[config.iata] = best;
+    } else {
+      state.errors[config.iata] = `No data yet for ${config.iata} on ${config.date}. Data typically appears 24-72 hours before departure.`;
+    }
+    state.apiCalls++;
+  } catch (err) {
+    state.errors[config.iata] = err.message;
+  } finally {
+    state.loading[config.iata] = false;
+    state.lastRefresh = new Date();
+    render();
+  }
+}
+
+function fetchAll() {
+  document.getElementById("refreshBtn").disabled = true;
+  Promise.all(FLIGHTS.map(fetchFlight)).then(() => {
+    document.getElementById("refreshBtn").disabled = false;
+  });
+}
+
+function toggleAuto() {
+  state.autoRefresh = !state.autoRefresh;
+  document.getElementById("autoToggle").classList.toggle("on", state.autoRefresh);
+  if (state.autoRefresh) {
+    state.autoInterval = setInterval(fetchAll, 5 * 60 * 1000);
+  } else {
+    clearInterval(state.autoInterval);
+  }
+}
+
+// Initial load
+fetchAll();
+</script>
+</body>
+</html>
