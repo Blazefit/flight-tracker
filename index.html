@@ -242,8 +242,10 @@
   </div>
 
 <script>
-const API_KEY = "b852091cfec61f600c4510fbe0f4b579";
-const API_BASE = "https://api.aviationstack.com/v1";
+// API key is NEVER exposed to the browser. All AviationStack calls are proxied
+// through a same-origin serverless function (see /api/flights) that holds the
+// key as a server-side env var. See README / functions/ for deployment.
+const API_BASE = "/api";
 
 const FLIGHTS = [
   { iata: "IB334", label: "Outbound", route: "MIA → MAD", date: "2026-03-21", airline: "Iberia" },
@@ -421,7 +423,7 @@ async function fetchFlight(config) {
   render();
 
   try {
-    const url = `${API_BASE}/flights?access_key=${API_KEY}&flight_iata=${config.iata}`;
+    const url = `${API_BASE}/flights?flight_iata=${encodeURIComponent(config.iata)}`;
     const res = await fetch(url);
     const json = await res.json();
 
